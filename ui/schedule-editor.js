@@ -99,6 +99,20 @@ const ScheduleEditor = {
     if (!grupo || app.currentView?.type !== "GRUPO") return;
     GroupService.ensureProfesorAssignments(app, grupo);
 
+    if (session) {
+      const blockStart = SessionService.getBlockSessions(
+        app,
+        grupo.id,
+        day,
+        hour,
+        session,
+      )[0];
+      if (blockStart) {
+        day = blockStart.dia;
+        hour = blockStart.hora;
+      }
+    }
+
     document.getElementById("input-day").value = day;
     document.getElementById("input-hour").value = hour;
 

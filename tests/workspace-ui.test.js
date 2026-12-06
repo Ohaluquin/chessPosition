@@ -201,6 +201,27 @@ async function main() {
   assert.ok(recovered.app.horario.sesiones.every((session) => session.locked));
   assert.equal(recovered.element("group-editor").style.display, "block");
   assert.equal(recovered.element("btn-undo").disabled, true, "reloading must start a fresh history");
+
+  const optativeTest = bootstrap();
+  optativeTest.app.loadTemplateFromJson({
+    meta: { periodo: "impar" },
+    config: { horario: { inicio: "08:00", fin: "20:00" } },
+    franjasOptativas: [{ id: "slot", periodo: "impar", gradoObjetivo: 1, inicio: "08:00", duracionMin: 60, dias: ["lunes"] }],
+    academias: [{ id: "ac", nombre: "Ciencias" }],
+    asignaturas: [{ id: "s", nombre: "Optativa", academiaId: "ac", sesionesPorSemana: 1, duracionSegmentos: 2 }],
+    grupos: [{ id: "g1", nombre: "101 optativa", turno: "matutino", grado: 1, tipo: "optativa", planAsignaturas: ["s"], profesoresPorAsignatura: { s: "p1" }, franjasOptativasPorAsignatura: { s: "slot" } }],
+    profesores: [{ id: "p1", nombre: "Profesor", academiaId: "ac", turno: "matutino", gruposAsignados: ["g1"] }],
+    aulas: [{ id: "a1", nombre: "Aula 1", tipo: "normal" }, { id: "auditorio", nombre: "Auditorio", tipo: "especial" }],
+    sesiones: [0, 1].map((hora) => ({ grupoId: "g1", asignaturaId: "s", profesorId: "p1", aulaId: "a1", dia: 0, hora, tipoSesion: "clase", blockId: "optative-block" })),
+  }, { label: "Optativa", templateKey: "A" });
+  optativeTest.app.selectGrupo(optativeTest.app.data.grupos[0]);
+  optativeTest.app.openSessionDialog(0, 1, optativeTest.app.horario.sesiones[1]);
+  assert.equal(optativeTest.element("input-hour").value, "0", "editing a middle optative segment must keep the block start");
+  optativeTest.element("select-aula").value = "auditorio";
+  optativeTest.app.saveSession();
+  assert.ok(optativeTest.app.horario.sesiones.every((session) => session.aulaId === "auditorio"), "changing an optative block's room must not shift it outside its assigned slot");
+  assert.equal(JSON.stringify(optativeTest.app.horario.sesiones.map((session) => session.hora)), "[0,1]");
+
   console.log("Workspace UI checks passed (real page/controllers in a detached test DOM; not a visual browser test).");
 }
 function documentChildrenLast(element) { return element.parentElement.children.at(-1) === element; }
